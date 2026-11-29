@@ -18,17 +18,21 @@ package org.ballcat.autoconfigure.apisignature;
 
 import java.util.Collections;
 
+import org.ballcat.apisignature.ApiCredential;
+import org.ballcat.apisignature.ApiCredentialProvider;
 import org.ballcat.apisignature.ApiKeyManager;
+import org.ballcat.apisignature.ApiSignatureFailureHandler;
 import org.ballcat.apisignature.ApiSignatureFilter;
-import org.ballcat.apisignature.ApiSignatureProperties;
+import org.ballcat.apisignature.DefaultApiSignatureFailureHandler;
 import org.ballcat.apisignature.NonceStore;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * API 签名校验配置类。
+ * API 请求签名自动配置类。
  *
  * @author hccake
  * @since 2.0.0
@@ -38,12 +42,53 @@ import org.springframework.context.annotation.Configuration;
 public class ApiSignatureAutoConfiguration {
 
 	@Bean
+	@ConditionalOnMissingBean(ApiSignatureFailureHandler.class)
+	public ApiSignatureFailureHandler apiSignatureFailureHandler() {
+		return new DefaultApiSignatureFailureHandler();
+	}
+
+	/**
+	 * 应用未声明 ApiCredentialProvider Bean 时，将 ApiKeyManager 适配为凭据提供者。
+	 * @param apiKeyManager 应用提供的凭据查询实现
+	 * @return 兼容 ApiKeyManager 的凭据提供者
+	 */
+	@Bean
+	@ConditionalOnMissingBean(ApiCredentialProvider.class)
+	public ApiCredentialProvider apiCredentialProvider(ApiKeyManager apiKeyManager) {
+		return new LegacyApiCredentialProvider(apiKeyManager);
+	}
+
+	@Bean
 	public FilterRegistrationBean<ApiSignatureFilter> apiSignatureFilterFilterRegistrationBean(
-			ApiSignatureProperties apiSignatureProperties, ApiKeyManager apiKeyManager, NonceStore nonceStore) {
-		FilterRegistrationBean<ApiSignatureFilter> registrationBean = new FilterRegistrationBean<>();
-		registrationBean.setFilter(new ApiSignatureFilter(apiSignatureProperties, apiKeyManager, nonceStore));
+			ApiSignatureProperties apiSignatureProperties, ApiCredentialProvider credentialProvider,
+			NonceStore nonceStore, ApiSignatureFailureHandler failureHandler) {
+		ApiSignatureFilter filter = new ApiSignatureFilter(apiSignatureProperties, credentialProvider, nonceStore);
+		filter.setFailureHandler(failureHandler);
+		FilterRegistrationBean<ApiSignatureFilter> registrationBean = new FilterRegistrationBean<>(filter);
 		registrationBean.setUrlPatterns(Collections.singleton("/*"));
 		return registrationBean;
+	}
+
+	/**
+	 * ApiKeyManager 的凭据查询适配器。
+	 *
+	 * @author Hccake
+	 * @since 2.0.0
+	 */
+	private static final class LegacyApiCredentialProvider implements ApiCredentialProvider {
+
+		private final ApiKeyManager apiKeyManager;
+
+		private LegacyApiCredentialProvider(ApiKeyManager apiKeyManager) {
+			this.apiKeyManager = apiKeyManager;
+		}
+
+		@Override
+		public ApiCredential getCredential(String accessKey) {
+			Object subject = this.apiKeyManager.getSubject(accessKey);
+			return subject == null ? null : new ApiCredential(this.apiKeyManager.getSecretKey(subject), subject);
+		}
+
 	}
 
 }

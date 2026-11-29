@@ -11,7 +11,7 @@
 	<artifactId>ballcat-spring-boot-starter-apisignature</artifactId>
 
 	<name>${project.groupId}:${project.artifactId}</name>
-	<description>Ballcat API 签名组件 starter</description>
+	<description>Ballcat API 请求签名组件 starter</description>
 
 	<dependencies>
 		<dependency>

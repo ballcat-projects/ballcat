@@ -17,7 +17,7 @@
 package org.ballcat.apisignature;
 
 /**
- * API 签名异常.
+ * API 请求签名异常。
  *
  * @author Hccake
  * @since 2.0.0

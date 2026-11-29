@@ -19,7 +19,7 @@ package org.ballcat.apisignature;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Nonce 随机字符串存储器。
+ * 请求随机数（Nonce）的存储接口。
  *
  * @author hccake
  * @since 2.0.0
@@ -27,11 +27,13 @@ import java.util.concurrent.TimeUnit;
 public interface NonceStore {
 
 	/**
-	 * 存储随机字符串，如果其不存在的话。
-	 * @param nonce 随机字符串
-	 * @param timeout 存储的过期时长
-	 * @param timeUnit 过期时长的单位
-	 * @return 如果当前随机字符串已存在，则返回 false.
+	 * 原子保存 Nonce 并设置有效期，用于防止请求重放。
+	 * <p>
+	 * 判断是否存在、写入和设置有效期须原子完成；已存在的记录不续期。存储故障或结果不确定时应抛出异常。
+	 * @param nonce 请求随机数
+	 * @param timeout 保存时长
+	 * @param timeUnit 保存时长的单位
+	 * @return 保存成功返回 true，Nonce 已存在返回 false
 	 */
 	boolean storeIfAbsent(String nonce, Long timeout, TimeUnit timeUnit);
 

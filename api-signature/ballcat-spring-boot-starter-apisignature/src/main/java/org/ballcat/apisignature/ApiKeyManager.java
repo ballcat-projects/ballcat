@@ -17,24 +17,26 @@
 package org.ballcat.apisignature;
 
 /**
- * API Key 管理器。 用于根据 Access Key 获取用户主体信息，以及根据用户主体获取对应的 secretKey。
+ * API 请求签名凭据查询接口。
  *
  * @author Hccake
  * @since 2.0.0
+ * @deprecated 请实现 {@link ApiCredentialProvider}，按 AccessKey 一次返回密钥及主体。
  */
+@Deprecated
 public interface ApiKeyManager {
 
 	/**
-	 * 根据传入的 Access Key 获取用户主体信息
-	 * @param accessKey Access Key
-	 * @return subject
+	 * 根据访问凭据标识查询关联主体。
+	 * @param accessKey 访问凭据标识
+	 * @return 关联主体；未找到时返回 null
 	 */
 	Object getSubject(String accessKey);
 
 	/**
-	 * 根据用户主体获取到对应的 secretKey.
-	 * @param subject 用户主体
-	 * @return 如果找到对应的 secretKey，则返回该 secretKey；否则返回 null
+	 * 根据关联主体查询签名密钥。
+	 * @param subject 关联主体
+	 * @return 签名密钥；未找到时返回 null
 	 */
 	String getSecretKey(Object subject);
 
