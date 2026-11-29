@@ -1,0 +1,5 @@
+[tools]
+java = "temurin-8"
+
+[settings]
+lockfile = true
